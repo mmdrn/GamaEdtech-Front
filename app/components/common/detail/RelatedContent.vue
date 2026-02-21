@@ -135,7 +135,6 @@ type sourceType
     | 'examTest'
     | 'tutorial'
 type requestType = 'test' | 'file' | 'exam' | 'question' | 'tutorial'
-// type content = 'paper' | 'exam' | 'question' | 'tutorial'
 
 interface IRelatedPortraitContent {
   source: sourceType
@@ -167,51 +166,29 @@ const infoMap = {
     keyResponse: 'tutorials',
   },
 }
-const pastpaper = ref<ContentItemDTO[]>([])
-const tutorials = ref<ContentItemDTO[]>([])
 
-const loading = ref(true)
 const fallbackImage = '/images/GamaBag.webp'
 
-const getRelatedContent = async () => {
-  try {
-    loading.value = true
-    const params = {
+const { data: relatedData, pending: loading } = await useAsyncData(
+  `related-content-${props.source}-${props.id}`,
+  () => useApiService.get<ApiResult<RelatedContentDTO>>(
+    '/api/v1/recommendations/related',
+    {
       source: props.source,
       request: props.request.join(','),
       id: props.id,
-    }
-    const response = await useApiService.get<ApiResult<RelatedContentDTO>>(
-      '/api/v1/recommendations/related',
-      params,
-    )
-    const related = response.data
-    if (related) {
-      pastpaper.value
-        = related[infoMap['paper'].keyResponse as keyof RelatedContentDTO]
-      tutorials.value
-        = related[infoMap['tutorial'].keyResponse as keyof RelatedContentDTO]
-    }
-  }
-  catch (error) {
-    console.error('Search error:', error)
-  }
-  finally {
-    loading.value = false
-  }
-}
+    },
+  ),
+)
 
-onMounted(async () => {
-  await getRelatedContent()
-})
+const pastpaper = computed<ContentItemDTO[]>(() =>
+  (relatedData.value?.data?.[infoMap['paper'].keyResponse as keyof RelatedContentDTO] as ContentItemDTO[]) ?? [],
+)
+const tutorials = computed<ContentItemDTO[]>(() =>
+  (relatedData.value?.data?.[infoMap['tutorial'].keyResponse as keyof RelatedContentDTO] as ContentItemDTO[]) ?? [],
+)
 
 const CardHeight = computed(() => {
-  // if (props.type === "paper") {
-  //   return "243px";
-  // }
-  // else if (props.type === "multimedia") {
-  //   return "120px";
-  // }
   return 'auto'
 })
 </script>
